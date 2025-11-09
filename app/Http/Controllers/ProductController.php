@@ -11,7 +11,7 @@ class ProductController extends Controller
      */
     public function index()
     {
-        $products = Product::latest()->paginate(10);
+        $products = Product::all();
         return view ('products.index', compact('products'));
     }
 
@@ -20,7 +20,7 @@ class ProductController extends Controller
      */
     public function create()
     {
-        //
+        return view ('products.create');
     }
 
     /**
@@ -28,7 +28,26 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
-        //
+        // dd($request->all());
+
+        $request->validate([
+            'name' => 'required',
+            'price' => 'required|numeric',
+            'stock' => 'required|integer',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png',
+            'description' => 'required'
+        ]);
+
+        $data = $request -> only(['name', 'category', 'stock','price','description']);
+
+        if ($request -> hasFile('image')){
+            $fileName = time (). '.' . $request -> image -> extension();
+            $request -> image -> move (public_path('uploads/products'), $fileName);
+            $data['image'] = $fileName;
+        }
+        Product::create($data);
+
+        return redirect()->route('products.index')->with('success', 'Product Added Successfully');
     }
 
     /**
@@ -36,7 +55,8 @@ class ProductController extends Controller
      */
     public function show(string $id)
     {
-        //
+        $product = Product::findOrFail($id);
+        return view('products.show', compact('product'));
     }
 
     /**
@@ -44,7 +64,8 @@ class ProductController extends Controller
      */
     public function edit(string $id)
     {
-        //
+        $product = Product::findorFail($id);
+        return view ('products.edit', compact('product'));
     }
 
     /**
@@ -52,7 +73,31 @@ class ProductController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $request->validate([
+            'name' => 'required',
+            'price' => 'required|numeric',
+            'stock' => 'required|integer',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png',
+            'description' => 'required'
+        ]);
+
+        $product = Product::findOrFail($id);
+        $data = $request -> all();
+
+        if($request->hasFile('image')){
+
+            if ($product->image && file_exists(public_path('uploads/products/'.$product->image))){
+                unlink(public_path('uploads/products/'.$product->image));
+            }
+    
+            $fileName = time() . '.'. $request->image->extension();
+            $request->image->move(public_path('uploads/products'), $fileName);
+            $data['image'] = $fileName;
+        }
+
+        $product->update($data);
+
+        return redirect()->route('products.index')->with('success', 'Product Update');
     }
 
     /**
@@ -60,6 +105,9 @@ class ProductController extends Controller
      */
     public function destroy(string $id)
     {
-        //
+        $product = Product::findOrFail($id);
+        $product->delete();
+
+        return back()->with('success', 'Product Delete');
     }
 }
